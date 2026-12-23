@@ -991,7 +991,7 @@ function light(T, id) {
 function drawBoard(T, g) {
   const was = new Map([...T.board.children].map(e => [e.dataset.id, e.getBoundingClientRect()]));
   const order = g.seats.map(s => ({ id: s.id, n: scoreOf(s) })).sort((a, b) => b.n - a.n);
-  T.board.replaceChildren(...order.map(({ id, n }, i) => { const e = tint(el('li', {}, el('i', {}, String(i + 1)), el('span', {}, nameOf(id)), el('b', {}, String(n))), id); e.dataset.id = id; return e; }));
+  T.board.replaceChildren(...order.map(({ id, n }, i) => { const e = tint(el('li', {}, el('i', {}, String(i + 1)), el('span', {}, nameOf(id)), el('b', {}, String(n))), id); e.dataset.id = id; e.classList.toggle('you', id === state.you); return e; }));
   light(T, T.lit);
   if (still()) return;
   for (const e of T.board.children) {
