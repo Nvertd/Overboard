@@ -701,29 +701,29 @@ function send(msg) {
 }
 
 // ---- What a card or captain does: hover with a mouse, hold with a finger ----
-// Nodes carry their text as node.tip = () => [title, text]. A hold answers at once, except on
+// Nodes carry their text as node.tip = () => [title, text]. Both answer at once, except a hold on
 // something a tap acts on. Returns a function that closes the bubble.
 const TIP_WAIT_MS = 220;
+const findTip = node => { while (node && !node.tip) node = node.parentElement; return node; };
+// The bubble over or under a node. Inside an open window it belongs to that window, or it would be hidden.
+function bubble(node, title, text) {
+  const r = node.getBoundingClientRect(), box = el('.tip', { role: 'tooltip' }, title && el('b', {}, title), el('span', {}, text));
+  (node.closest('dialog') ?? document.body).append(box);
+  const w = box.offsetWidth, h = box.offsetHeight, above = r.top - h - 10;
+  box.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+  box.style.top = (above > 8 ? above : Math.min(innerHeight - h - 8, r.bottom + 10)) + 'px';
+  return box;
+}
 function tips(view) {
   let box, timer, on = null, held = false;
-  const find = node => { while (node && node !== view && !node.tip) node = node.parentElement; return node?.tip ? node : null; };
+  const find = findTip;
   const close = () => { clearTimeout(timer); box?.remove(); box = on = null; };
-  const open = node => {
-    close();
-    on = node;
-    const [title, text] = node.tip(), r = node.getBoundingClientRect();
-    box = el('.tip', { role: 'tooltip' }, el('b', {}, title), el('span', {}, text));
-    document.body.append(box);
-    const w = box.offsetWidth, h = box.offsetHeight, above = r.top - h - 10;
-    box.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
-    box.style.top = (above > 8 ? above : Math.min(innerHeight - h - 8, r.bottom + 10)) + 'px';
-  };
+  const open = node => { close(); on = node; box = bubble(node, ...node.tip()); };
   view.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse' || !(e.movementX || e.movementY)) return; // not when the table moves under a resting mouse
     const node = find(e.target);
     if (node === on) return;
-    close();
-    if (node) { on = node; timer = setTimeout(() => node.isConnected && open(node), 250); }
+    if (node) open(node); else close();
   });
   view.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') close(); });
   view.addEventListener('pointerdown', e => {
@@ -738,6 +738,24 @@ function tips(view) {
   view.addEventListener('contextmenu', e => { if (find(e.target)) e.preventDefault(); });
   return close;
 }
+
+// Labels of buttons and icons. The browser shows a title only after a long wait, so with a mouse the
+// title becomes a bubble of our own.
+let label = null; // { node, box }
+const closeLabel = () => { label?.box.remove(); label = null; };
+document.addEventListener('pointerover', e => {
+  if (e.pointerType !== 'mouse') return;
+  const node = e.target.closest?.('[title], [data-label]');
+  if (label && label.node === node && label.box.isConnected) return;
+  closeLabel();
+  if (!node) return;
+  if (node.title) { node.dataset.label = node.title; node.removeAttribute('title'); }
+  const card = findTip(e.target);
+  if (card && node.contains(card)) return; // the card has more to say
+  if (node.textContent.trim() !== node.dataset.label || node.querySelector('.word')?.offsetWidth === 0) label = { node, box: bubble(node, null, node.dataset.label) };
+});
+document.documentElement.addEventListener('pointerleave', closeLabel);
+addEventListener('pointerdown', closeLabel, true);
 
 // ---- Drawing ----
 // Where every known card is. Cards the page has never seen come from the deck.
