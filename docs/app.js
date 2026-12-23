@@ -886,7 +886,7 @@ function statusText(T, g, missing) {
   if (g.stage === 'ask') return [who, t(mine ? 'ask' : 'asking')[g.ask.kind]];
   if (g.stage === 'act' && !g.deck) return [did.dry, who];
   const wants = g.need ? fill(t('mustDraw')[Math.min(g.need, 2)], { n: g.need }) : '';
-  if (g.stage === 'act') return [who, wants || (mine ? t(g.drew ? 'drawOrStash' : 'drawFirst') : t('drawing'))];
+  if (g.stage === 'act') return [who, wants || (mine ? t(g.drew ? 'drawOrStash' : 'drawFirst') : t(g.peeked ? 'spying' : 'drawing'))];
   return [who, g.last.card !== undefined ? t('suit')[SUITS[suit(g.last.card)]][0] : ''];
 }
 

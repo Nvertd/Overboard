@@ -262,8 +262,10 @@ test('full games between people, for 2 to 6 players', () => {
       assert.ok(steps < 3000, 'ends');
       if (!G.waitsForPlayer(g)) { assert.equal(X.jobs.size, 1); X.tick(); continue; }
       assert.equal(X.jobs.size, 0);
-      const view = X.last(rnd(n)).game;
-      assert.deepEqual([view.deck, view.peek.length, 'seen' in view], [g.deck.length, g.peek, false], 'the deck stays secret');
+      for (let i = 0; i < n; i++) {
+        const view = X.last(i).game;
+        assert.deepEqual([view.deck, view.peeked, view.peek], [g.deck.length, g.peek, i === g.turn && g.peek ? g.deck.slice(-g.peek).reverse() : []], 'only the player with the spyglass sees the next cards');
+      }
       const { move } = think(g, PRESETS[1 + rnd(5)]), before = X.room.step;
       X.say(g.turn, move);
       assert.notEqual(X.room.step, before, 'accepted');

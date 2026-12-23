@@ -1,7 +1,7 @@
 // Chooses a bot's moves. How well it plays depends on its traits (docs/traits.js), which are the
 // limits people have: what they remember of the cards gone by, how well they judge a risk, how far
 // they think ahead, and habits. A bot sees what everyone sees and never looks into the deck, except
-// at cards the spyglass has shown.
+// at cards its own spyglass shows.
 import { SUITS, ANCHOR, HOOK, CANNON, KEY, CHEST, MAP, SPYGLASS, SWORD, KRAKEN, MERMAID, suit, worth, decksFor, scoreOf, countOf, options, canDraw, canStash } from '../docs/game.js';
 
 const PACE = [0, 2, 1.4, 1, .65, .3];
@@ -76,7 +76,7 @@ function judge(g, T, style) {
   let p = left.map(n => m * n / total + (1 - m) * flat);
   // Rough judgment: the feeling for the odds is off by some, for this one decision.
   const off = 1 + (1 - T.odds / 100) * (Math.random() * 2 - 1);
-  const known = g.peek || (g.seen && chance(T.memory)) ? g.deck.slice(-Math.max(g.peek, 1)).reverse() : [];
+  const known = g.peek ? g.deck.slice(-g.peek).reverse() : [];
 
   const bankOf = k => me.bank[k];
   const gain = cards => { // points these cards add to our stash

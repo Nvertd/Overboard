@@ -279,11 +279,12 @@ export class Room {
     }
   }
 
-  // What one player may know: how many cards the deck has, and those the spyglass shows. Everything
-  // else lies open, except the captains others are still choosing from.
+  // What one player may know: how many cards the deck has. Those the spyglass shows go only to the
+  // player who drew it; the others learn how many there are. Everything else lies open, except the
+  // captains others are still choosing from.
   view(id) {
-    const { deck, seats, seen, ...game } = this.game;
-    return { ...game, deck: deck.length, peek: game.peek ? deck.slice(-game.peek).reverse() : [],
+    const { deck, seats, ...game } = this.game, looking = game.peek > 0 && seats[game.turn].id === id;
+    return { ...game, deck: deck.length, peeked: game.peek, peek: looking ? deck.slice(-game.peek).reverse() : [],
       seats: seats.map(({ offer, captain, target, ...s }) => {
         const open = game.phase !== 'captains' || s.id === id;
         return { ...s, chose: !!captain, ...(open ? { captain, target } : {}), ...(offer && s.id === id ? { offer } : {}) };

@@ -61,8 +61,8 @@ export function newGame(ids, start = 0, no = 1, { captains = false } = {}) {
 function beginTurn(g) {
   // stage: act (draw or stash), ask (a choice, see options), and four that go on by themselves:
   // drawn, bust, stashed, bonus.
+  // peek: how many of the next cards the player whose turn it is has seen. Nobody else sees them.
   Object.assign(g, { stage: 'act', row: [], need: 0, hooks: 0, ask: null, drew: false, peek: 0, last: null, bonus: 0 });
-  g.seen ??= 0; // how many cards on top of the deck people have seen, in this turn or before
 }
 // Everyone chooses one of two captains at the same time. target: whose busts Davy Jones waits for.
 export function choose(g, id, captain, target) {
@@ -142,7 +142,6 @@ export function draw(g, id) {
   const c = g.deck.pop(), k = suit(c);
   g.drew = true;
   g.peek = Math.max(0, g.peek - 1);
-  g.seen = Math.max(0, g.seen - 1);
   g.last = { t: 'draw', card: c };
   if ((k === MERMAID && me.captain === 'sweetheart') || (k === KRAKEN && me.captain === 'tamer')) {
     toBank(me, c);
@@ -236,7 +235,6 @@ function ability(g, k) {
     if (g.sea.length) return ask(g, 'map', { cards: me.captain === 'chartmaster' ? [...g.sea].sort((a, b) => suit(a) - suit(b) || value(b) - value(a)) : shuffle(g.sea).slice(0, 3) });
   } else if (k === SPYGLASS) {
     g.peek = Math.min(g.deck.length, me.captain === 'eagle' ? 3 : 1);
-    g.seen = Math.max(g.seen, g.peek);
   } else if (k === KRAKEN) g.need = against(g, 'bait') ? 4 : 2;
   settle(g);
 }
