@@ -632,8 +632,9 @@ function buildTable(g) {
     const who = el(mine ? 'button.who2' : '.who2', mine ? { type: 'button', title: t('profile'), onclick: editProfile } : {}, P.avatar, P.name);
     P.captain = el('span.captain', { hidden: true });
     P.score = el('b.score');
+    P.ability = el('p.ability', { hidden: true });
     P.bank = el('.bank');
-    P.root = el('.person' + (mine ? '.self' : ''), {}, el('.idline', {}, who, P.captain, P.score), P.bank);
+    P.root = el('.person' + (mine ? '.self' : ''), {}, el('.idline', {}, who, P.captain, P.score), P.ability, P.bank);
     P.root.addEventListener('click', () => { if (P.root.classList.contains('pick')) send({ t: 'pick', seat: i }); });
     T.people.push(P);
   });
@@ -649,7 +650,7 @@ function buildTable(g) {
   T.view = el('.game', {}, el('header.top', {}, T.debug = el('span'), tool(BOOK, t('rulesShort'), howTo), tool(GEAR, t('settings'), settings), fullButton(), languageButton(), themeButton()),
     el('.others.of' + others.length, {}, others.map(P => P.root)), T.center, T.people[mineAt].root);
   T.tips = tips(T.view);
-  T.stop = () => { clearTimeout(T.asking); T.closeTip?.(); T.tips(); document.querySelectorAll('.flyer').forEach(f => f.remove()); };
+  T.stop = () => { clearTimeout(T.asking); T.closeTip?.(); T.tips.close(); document.querySelectorAll('.flyer').forEach(f => f.remove()); };
   screen(T.view);
   if (barShowing()) T.closeTip = swipeTip();
   return T;
@@ -687,7 +688,7 @@ function swipeTip() {
   document.body.append(tip);
   return close;
 }
-addEventListener('resize', () => { if (table) { fit(table); table.tips(); } });
+addEventListener('resize', () => { if (table) { fit(table); table.tips.close(); } });
 
 function send(msg) {
   const T = table;
@@ -701,7 +702,8 @@ function send(msg) {
 
 // ---- What a card or captain does: hover with a mouse, hold with a finger ----
 // Nodes carry their text as node.tip = () => [title, text]. Both answer at once, except a hold on
-// something a tap acts on. Returns a function that closes the bubble.
+// something a tap acts on. close() closes the bubble, and refresh()
+// keeps it right after the table was drawn again: it stays for as long as the mouse rests there.
 const TIP_WAIT_MS = 220;
 const findTip = node => { while (node && !node.tip) node = node.parentElement; return node; };
 // The bubble over or under a node. Inside an open window it belongs to that window, or it would be hidden.
@@ -714,12 +716,14 @@ function bubble(node, title, text) {
   return box;
 }
 function tips(view) {
-  let box, timer, on = null, held = false;
+  let box, timer, on = null, held = false, mouse = null;
   const find = findTip;
   const close = () => { clearTimeout(timer); box?.remove(); box = on = null; };
   const open = node => { close(); on = node; box = bubble(node, ...node.tip()); };
   view.addEventListener('pointermove', e => {
-    if (e.pointerType !== 'mouse' || !(e.movementX || e.movementY)) return; // not when the table moves under a resting mouse
+    if (e.pointerType !== 'mouse') return;
+    mouse = { x: e.clientX, y: e.clientY };
+    if (!(e.movementX || e.movementY)) return; // not when the table moves under a resting mouse
     const node = find(e.target);
     if (node === on) return;
     if (node) open(node); else close();
@@ -727,6 +731,7 @@ function tips(view) {
   view.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') close(); });
   view.addEventListener('pointerdown', e => {
     held = false;
+    if (e.pointerType !== 'mouse') mouse = null;
     const node = e.pointerType === 'mouse' ? null : find(e.target);
     if (!node) return close();
     const show = () => { held = !!node.closest('.pick'); open(node); };
@@ -735,12 +740,24 @@ function tips(view) {
   for (const type of ['pointerup', 'pointercancel']) view.addEventListener(type, e => { if (e.pointerType !== 'mouse') close(); });
   view.addEventListener('click', e => { if (held) { e.stopPropagation(); e.preventDefault(); } held = false; }, true); // it was read, not picked
   view.addEventListener('contextmenu', e => { if (find(e.target)) e.preventDefault(); });
-  return close;
+  const refresh = () => {
+    if (!box || !mouse) return; // a finger closes it by lifting
+    const node = find(document.elementFromPoint(mouse.x, mouse.y));
+    if (!node || !view.contains(node)) close();
+    else if (node !== on || box.textContent !== node.tip().join('')) open(node);
+  };
+  return { close, refresh };
 }
 
 // Labels of buttons and icons. The browser shows a title only after a long wait, so with a mouse the
 // title becomes a bubble of our own.
 let label = null; // { node, box }
+// For labels that change while the table is on the screen.
+function relabel(node, text) {
+  node.ariaLabel = text;
+  if (node.dataset.label === undefined) node.title = text; else node.dataset.label = text;
+  if (label?.node === node && label.box.textContent !== text) { label.box.remove(); label.box = bubble(node, null, text); }
+}
 const closeLabel = () => { label?.box.remove(); label = null; };
 document.addEventListener('pointerover', e => {
   if (e.pointerType !== 'mouse') return;
@@ -894,7 +911,7 @@ function drawTable() {
   if (table?.no !== g.no) table = buildTable(g);
   const T = table, over = g.phase === 'over', rules = rulesView(g);
   const missing = over ? [] : g.seats.filter(s => !state.players.find(p => p.id === s.id)?.online).map(s => s.id);
-  if (T.step !== state.step) { T.step = state.step; T.busy = false; T.fresh = true; T.tips(); } else T.fresh = false;
+  if (T.step !== state.step) { T.step = state.step; T.busy = false; T.fresh = true; } else T.fresh = false;
   T.waiting = missing.length > 0;
   const mine = !over && !T.waiting && !T.busy && g.phase === 'play' && g.turn === T.me, asked = mine && g.stage === 'ask' ? options(rules) : [];
   T.debug.replaceChildren(debugTools() ?? '');
@@ -910,12 +927,14 @@ function drawTable() {
     P.root.classList.toggle('away', missing.includes(P.id));
     P.root.classList.toggle('pick', asked.some(o => o.seat === P.i && o.suit === undefined));
     P.score.textContent = scoreOf(s);
-    P.score.title = P.score.ariaLabel = t('points', { n: scoreOf(s) });
-    P.captain.hidden = !s.captain;
+    relabel(P.score, t('points', { n: scoreOf(s) }));
+    P.captain.hidden = P.ability.hidden = !s.captain;
     if (s.captain) {
       if (P.captain.dataset.is !== s.captain) captainArt(P.captain, P.captain.dataset.is = s.captain);
       P.captain.tip = () => captainTip(s);
-      P.captain.ariaLabel = t('captain')[s.captain][0];
+      const [title, text] = captainTip(s);
+      P.captain.ariaLabel = title;
+      P.ability.replaceChildren(el('b', {}, title), ' ', text);
     }
     P.bank.replaceChildren(...SUITS.map((_, k) => {
       const can = asked.some(o => o.seat === P.i && o.suit === k);
@@ -932,7 +951,7 @@ function drawTable() {
   back.innerHTML = g.deck ? `${WAVES}<b>${g.deck}</b>` : '';
   T.deck.replaceChildren(back, ...peek.map((c, i) => { const e = cardEl(c); e.style.setProperty('--i', i); e.style.zIndex = 9 - i; e.dataset.card = c; return e; }));
   T.deck.classList.toggle('peeking', peek.length > 0);
-  T.deck.title = t('deck', { n: g.deck });
+  relabel(T.deck, t('deck', { n: g.deck }));
   const top = g.sea.at(-1);
   T.sea.replaceChildren(top === undefined ? el('.card.back.void') : cardEl(top), el('small', {}, t('seaCount', { n: g.sea.length })));
 
@@ -973,6 +992,7 @@ function drawTable() {
   askCaptain(T, g);
   askHost(T, missing);
   drawResult(T, g, over);
+  T.tips.refresh();
 }
 
 function drawResult(T, g, over) {

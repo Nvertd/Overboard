@@ -265,6 +265,21 @@ summary { cursor: pointer; font-weight: 700; min-height: 32px; }
 .self .chip svg { width: 23px; height: 23px; }
 .self .chip b { font-size: 1.125rem; }
 
+/* What each captain does, where there is room for it. */
+.ability { display: none; font-size: .8125rem; line-height: 1.3; color: var(--muted); }
+.ability b { color: var(--ink); font-weight: 700; }
+@media (min-width: 861px) and (min-height: 620px) {
+  .ability { display: block; }
+  .others .person:has(.ability:not([hidden])) { grid-template-rows: auto 1fr auto; }
+  .self .ability { grid-area: 2 / 1; align-self: start; }
+  .self:has(.ability:not([hidden])) { row-gap: 5px; }
+  .self:has(.ability:not([hidden])) .bank { grid-area: 1 / 2 / 3 / 3; }
+}
+@media (max-width: 860px) and (min-height: 700px) {
+  .game:has(.of1, .of2) .ability { display: block; font-size: .75rem; }
+  .others.of2 .person:has(.ability:not([hidden])) { grid-template-rows: auto 1fr auto; }
+}
+
 .captains { width: min(520px, calc(100vw - 32px)); }
 .captains:not(.seen) { animation: fade .3s; }
 .captainrow { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 220px); justify-content: center; gap: 14px; width: 100%; }
