@@ -64,7 +64,7 @@ const HOUSE = '<path d="M3.500 11.500 12 4l8.500 7.500M6 9.500V20h12V9.500M10 20
 const DICE = '<rect x="4" y="4" width="16" height="16" rx="3.500"/><path d="M9 9v.01M15 9v.01M12 12v.01M9 15v.01M15 15v.01"/>';
 const HISTORY = '<path d="M3.500 12a8.500 8.500 0 1 0 2.800-6.300L3.500 8.200M3.500 3.500v4.700h4.700M12 7.500V12l3 2"/>';
 const ADD_BOT = '<path d="M12 8V4.500M9.500 13v1M14.500 13v1M2.500 12v3M21.500 12v3"/><rect x="5.500" y="8" width="13" height="11" rx="2.500"/>';
-const GEAR = '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>';
+const SLIDERS = '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/>';
 const STOP = '<circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" rx=".5"/>';
 const PEN = '<path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19z"/>', CROWN = '<path d="M4 18h16M4.5 14.5 3 6.5l5 3.5 4-6 4 6 5-3.5-1.5 8z"/>';
 const EXIT = '<path d="M14 4H6v16h8M11 12h10M17.5 8.5 21 12l-3.5 3.5"/>', BUG = '<path d="M8 9a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0zM4 8l4 2M20 8l-4 2M3.5 13H8M16 13h4.5M4 19l4-2M20 19l-4-2"/>';
@@ -363,12 +363,14 @@ function quit(error) {
 // Everything about this game in one place. Ending and leaving still ask first.
 // It closes by itself when the border has drained.
 const SETTINGS_MS = 3250;
+const settingsButton = () => el('button.link.iconbtn', { type: 'button', title: t('settings'), ariaLabel: t('settings'), onclick: settings }, icon(SLIDERS));
 function settings() {
-  const option = (path, label, run) => close => el('button.btn.option', { type: 'button', onclick: () => { close(); run(); } }, icon(path), label);
+  const option = (path, label, run, cls = '') => close => el('button.btn.option' + cls, { type: 'button', onclick: () => { close(); run(); } }, icon(path), label);
   const d = dialog(el('h2', {}, t('settings')), close => el('.options', {},
     option(SIGNAL, t('connInfo'), connInfo)(close),
+    option(HISTORY, t('changeLog'), changeLog)(close),
     state.you === state.host && state.game && state.game.phase !== 'over' && option(STOP, t('endGame'), endGame)(close),
-    option(EXIT, t('leave'), leave)(close)), el('small.muted.build', {}, `build ${BUILD}`),
+    option(EXIT, t('leave'), leave, '.danger')(close)), el('small.muted.build', {}, `build ${BUILD}`),
     close => el('.row', {}, el('button.btn.primary', { onclick: close }, t('close'))));
   d.classList.add('settings');
   const ring = el('span.countdown', { ariaHidden: 'true' });
@@ -605,7 +607,7 @@ function lobby() {
   const exit = el('button.link.iconbtn', { type: 'button', title: t('leave'), ariaLabel: t('leave'), onclick: leave }, icon(EXIT));
   screen(el('.home.lobby', {}, el('.corner.left', {}, exit), el('.corner', {}, debugTools(),
     el('button.btn.howto', { type: 'button', onclick: howTo }, t('howTo')),
-    el('button.link.iconbtn', { type: 'button', title: t('settings'), ariaLabel: t('settings'), onclick: settings }, icon(GEAR)), fullButton(), languageButton(), themeButton()), el('div.homebox', {},
+    settingsButton(), fullButton(), languageButton(), themeButton()), el('div.homebox', {},
     el('.share', {},
       el('button.qrbtn', { type: 'button', title: t('copyLink'), ariaLabel: t('copyLink'), onclick: copyLink }, qr(), el('small.muted', {}, t('clickCopy'))),
       el('.coderow', {}, el('h1', {}, code), el('button.iconbtn', { type: 'button', title: t('copyCode'), ariaLabel: t('copyCode'), onclick: copyCode }, icon(COPY)))),
@@ -651,7 +653,7 @@ function buildTable(g) {
   T.board = el('ol.leaderboard', { ariaLabel: t('leaderboard') });
   T.center = el('.center', {}, T.status, T.board, T.deck, T.cards, T.sea, el('.stashrow', {}, T.stash));
   const others = T.people.filter(P => !P.mine).sort((a, b) => a.order - b.order);
-  T.view = el('.game', {}, el('header.top', {}, T.debug = el('span'), tool(BOOK, t('rulesShort'), howTo), tool(GEAR, t('settings'), settings), fullButton(), languageButton(), themeButton()),
+  T.view = el('.game', {}, el('header.top', {}, T.debug = el('span'), tool(BOOK, t('rulesShort'), howTo), settingsButton(), fullButton(), languageButton(), themeButton()),
     T.others = el('.others.of' + others.length, {}, others.map(P => P.root)), T.center, T.people[mineAt].root);
   T.board.style.setProperty('--half', Math.ceil(n / 2));
   T.tips = tips(T.view);
