@@ -636,6 +636,8 @@ function buildTable(g) {
     P.ability = el('p.ability', { hidden: true });
     P.bank = el('.bank');
     P.root = el('.person' + (mine ? '.self' : ''), {}, el('.idline', {}, who, P.captain, P.score), P.ability, P.bank);
+    P.root.dataset.id = s.id;
+    P.root.style.setProperty('--own', `var(--p${seedOf(s.id)})`);
     P.root.addEventListener('click', () => { if (P.root.classList.contains('pick')) send({ t: 'pick', seat: i }); });
     T.people.push(P);
   });
@@ -652,6 +654,8 @@ function buildTable(g) {
   T.view = el('.game', {}, el('header.top', {}, T.board, T.debug = el('span'), tool(BOOK, t('rulesShort'), howTo), tool(GEAR, t('settings'), settings), fullButton(), languageButton(), themeButton()),
     el('.others.of' + others.length, {}, others.map(P => P.root)), T.center, T.people[mineAt].root);
   T.tips = tips(T.view);
+  T.view.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') light(T, e.target.closest('.person, .leaderboard li')?.dataset.id); });
+  T.view.addEventListener('pointerleave', () => light(T));
   T.stop = () => { clearTimeout(T.asking); T.closeTip?.(); T.tips.close(); document.querySelectorAll('.flyer').forEach(f => f.remove()); };
   screen(T.view);
   if (barShowing()) T.closeTip = swipeTip();
@@ -919,11 +923,17 @@ function colored(text) {
   }
   return parts;
 }
+// The mouse on a player's box or leaderboard row lights up both, in that player's color.
+function light(T, id) {
+  T.lit = id;
+  for (const e of [...T.board.children, ...T.people.map(P => P.root)]) e.classList.toggle('lit', e.dataset.id === id);
+}
 // Place, name and points, best first. Rows glide to their new place.
 function drawBoard(T, g) {
   const was = new Map([...T.board.children].map(e => [e.dataset.id, e.getBoundingClientRect()]));
   const order = g.seats.map(s => ({ id: s.id, n: scoreOf(s) })).sort((a, b) => b.n - a.n);
   T.board.replaceChildren(...order.map(({ id, n }, i) => { const e = tint(el('li', {}, el('i', {}, String(i + 1)), el('span', {}, nameOf(id)), el('b', {}, String(n))), id); e.dataset.id = id; return e; }));
+  light(T, T.lit);
   if (still()) return;
   for (const e of T.board.children) {
     const a = was.get(e.dataset.id), b = e.getBoundingClientRect();
