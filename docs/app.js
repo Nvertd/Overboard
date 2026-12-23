@@ -649,14 +649,16 @@ function buildTable(g) {
   T.stash = el('button.btn.stash', { type: 'button', onclick: () => send({ t: 'stash' }) });
   T.cards = el('.cards', {}, T.haul, T.choices);
   T.board = el('ol.leaderboard', { ariaLabel: t('leaderboard') });
-  T.center = el('.center', {}, T.status, T.deck, T.cards, T.sea, el('.stashrow', {}, T.stash));
+  T.center = el('.center', {}, T.status, T.board, T.deck, T.cards, T.sea, el('.stashrow', {}, T.stash));
   const others = T.people.filter(P => !P.mine).sort((a, b) => a.order - b.order);
-  T.view = el('.game', {}, el('header.top', {}, T.board, T.debug = el('span'), tool(BOOK, t('rulesShort'), howTo), tool(GEAR, t('settings'), settings), fullButton(), languageButton(), themeButton()),
-    el('.others.of' + others.length, {}, others.map(P => P.root)), T.center, T.people[mineAt].root);
+  T.view = el('.game', {}, el('header.top', {}, T.debug = el('span'), tool(BOOK, t('rulesShort'), howTo), tool(GEAR, t('settings'), settings), fullButton(), languageButton(), themeButton()),
+    T.others = el('.others.of' + others.length, {}, others.map(P => P.root)), T.center, T.people[mineAt].root);
+  T.board.style.setProperty('--half', Math.ceil(n / 2));
   T.tips = tips(T.view);
+  peeks(T);
   T.view.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') light(T, e.target.closest('.person, .leaderboard li')?.dataset.id); });
   T.view.addEventListener('pointerleave', () => light(T));
-  T.stop = () => { clearTimeout(T.asking); T.closeTip?.(); T.tips.close(); document.querySelectorAll('.flyer').forEach(f => f.remove()); };
+  T.stop = () => { clearTimeout(T.asking); clearTimeout(T.folding); T.closeTip?.(); T.tips.close(); document.querySelectorAll('.flyer').forEach(f => f.remove()); };
   screen(T.view);
   if (barShowing()) T.closeTip = swipeTip();
   return T;
@@ -694,7 +696,7 @@ function swipeTip() {
   document.body.append(tip);
   return close;
 }
-addEventListener('resize', () => { if (table) { fit(table); table.tips.close(); } });
+addEventListener('resize', () => { if (table) { table.open = null; unfold(table); fit(table); table.tips.close(); } });
 
 function send(msg) {
   const T = table;
@@ -793,12 +795,17 @@ const FLY_MS = 480;
 function flights(T, g, shown) {
   const before = T.prev && places(T.prev), now = places(g);
   if (!before || still() || document.hidden) return;
-  const spot = (where, c) => (where === 'sea' ? T.sea : where.startsWith('seat') ? T.people[where.slice(4)].bank.children[suit(c)] : T.deck).getBoundingClientRect();
+  const seen = r => (r?.width ? r : null); // a folded stack has no size, so its cards fly to the player's picture
+  const spot = (where, c) => {
+    if (!where.startsWith('seat')) return (where === 'sea' ? T.sea : T.deck).getBoundingClientRect();
+    const P = T.people[where.slice(4)];
+    return seen(P.bank.children[suit(c)].getBoundingClientRect()) ?? P.avatar.getBoundingClientRect();
+  };
   const moved = [...now].filter(([c, where]) => (before.get(c) ?? 'deck') !== where);
   const gap = g.stage === 'bonus' ? BONUS_GAP_MS : 45;
   const order = new Map((g.last?.cards ?? []).map((c, i) => [c, i]));
   moved.sort((a, b) => (order.get(a[0]) ?? 0) - (order.get(b[0]) ?? 0)).forEach(([c, where], i) => {
-    const was = before.get(c) ?? 'deck', from = shown.get(c) ?? spot(was, c), target = T.view.querySelector(`[data-card="${c}"]`), to = target?.getBoundingClientRect() ?? spot(where, c);
+    const was = before.get(c) ?? 'deck', from = seen(shown.get(c)) ?? spot(was, c), target = T.view.querySelector(`[data-card="${c}"]`), to = seen(target?.getBoundingClientRect()) ?? spot(where, c);
     const h = Math.max(from.height, to.height, 60), w = h / 1.4, delay = i * gap;
     const pose = (r, turn) => `translate(${r.left + r.width / 2 - w / 2}px, ${r.top + r.height / 2 - h / 2}px) scale(${Math.min(1, r.height / h)}) rotateY(${turn}deg)`;
     const hidden = was === 'deck' && !T.prev.peek.includes(c), fly = el('.flyer', { ariaHidden: 'true' }, cardEl(c), hidden && el('.card.back'));
@@ -837,6 +844,45 @@ function captainArt(e, captain) {
   e.classList.remove(...SUITS);
   e.classList.add(k);
   e.innerHTML = suitArt(k);
+}
+
+// On phones the other players' stacks are folded away. They unfold over the table: one player's while
+// a finger holds their name or after a tap on it, everyone's while someone picks from them.
+const PHONE = 860, HOLD_MS = 350, FOLD_MS = 900; // px as in style.css, a longer press closes on release, time to see a card leave
+const RAIDS = ['cannon', 'sword', 'rob'];
+function unfold(T) {
+  const phone = innerWidth <= PHONE, any = phone && (T.raid || T.open != null), was = T.others.classList.contains('unfolded');
+  if (any && !was) { // the table below keeps its place
+    T.others.style.height = T.others.offsetHeight + 'px';
+    T.others.style.setProperty('--row', Math.max(...[...T.others.children].map(e => e.offsetHeight)) + 'px');
+  }
+  if (!any) T.others.style.height = '';
+  T.others.classList.toggle('unfolded', any);
+  T.others.classList.toggle('raid', phone && !!T.raid);
+  for (const P of T.people) P.root.classList.toggle('open', any && (T.raid || T.open === P.i));
+}
+function peeks(T) {
+  let since = 0, closing = false, pressed = false;
+  const set = i => { T.open = i; unfold(T); };
+  T.view.addEventListener('pointerdown', e => {
+    if (innerWidth > PHONE) return;
+    const P = T.people.find(P => !P.mine && P.root.contains(e.target));
+    if (!P) { if (T.open != null) set(null); return; }
+    pressed = !T.raid && !!e.target.closest('.idline') && !e.target.closest('.captain');
+    if (!pressed) return;
+    since = e.timeStamp;
+    closing = T.open === P.i;
+    set(P.i);
+  });
+  for (const type of ['pointerup', 'pointercancel']) T.view.addEventListener(type, e => {
+    if (pressed && (closing || type === 'pointercancel' || e.timeStamp - since > HOLD_MS)) set(null);
+    pressed = false;
+  });
+  T.others.addEventListener('contextmenu', e => { if (innerWidth <= PHONE) e.preventDefault(); });
+}
+function raid(T, on) {
+  if (on) { clearTimeout(T.folding); T.folding = null; if (!T.raid) { T.raid = true; T.open = null; unfold(T); } }
+  else if (T.raid && !T.folding) T.folding = setTimeout(() => { T.folding = null; T.raid = false; unfold(T); }, FOLD_MS);
 }
 
 // The largest cards that fit the middle without scrolling. Below the smallest size it scrolls.
@@ -1020,6 +1066,7 @@ function drawTable() {
   T.status.replaceChildren(el('b', {}, ...colored(head ?? '')), el('small', {}, small ?? ''));
   if (over) T.status.replaceChildren(el('button.btn', { type: 'button', onclick: () => { T.hide = false; T.result.hidden = false; } }, t('result')));
   drawBoard(T, g);
+  raid(T, g.phase === 'play' && g.stage === 'ask' && RAIDS.includes(g.ask.kind));
   fit(T);
   if (T.fresh) {
     flights(T, g, shown);
