@@ -1,0 +1,5 @@
+// What players see under "Change log", newest first: [date, English]. Small changes made close
+// together share one entry, and the ones nobody would miss are left out.
+export const CHANGES = [
+  ['2026-12-23', 'First version'],
+];

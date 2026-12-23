@@ -1,0 +1,15 @@
+{
+  "name": "overboard",
+  "version": "1.0.0",
+  "description": "Online push-your-luck card game for 2 to 6 friends",
+  "scripts": {
+    "test": "node --test",
+    "stamp": "node stamp.js",
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  },
+  "type": "module"
+}
