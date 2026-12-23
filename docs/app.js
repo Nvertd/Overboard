@@ -709,14 +709,14 @@ function send(msg) {
 }
 
 // ---- What a card or captain does: hover with a mouse, hold with a finger ----
-// Nodes carry their text as node.tip = () => [title, text]. Both answer at once, except a hold on
+// Nodes carry their text as node.tip = () => [title, text], with the player it names, if any, as a third. Both answer at once, except a hold on
 // something a tap acts on. close() closes the bubble, and refresh()
 // keeps it right after the table was drawn again: it stays for as long as the mouse rests there.
 const TIP_WAIT_MS = 220;
 const findTip = node => { while (node && !node.tip) node = node.parentElement; return node; };
 // The bubble over or under a node. Inside an open window it belongs to that window, or it would be hidden.
-function bubble(node, title, text) {
-  const r = node.getBoundingClientRect(), box = el('.tip', { role: 'tooltip' }, title && el('b', {}, title), el('span', {}, text));
+function bubble(node, title, text, picked) {
+  const r = node.getBoundingClientRect(), box = el('.tip', { role: 'tooltip' }, title && el('b', {}, title), el('span', {}, ...naming(text, picked)));
   (node.closest('dialog') ?? document.body).append(box);
   const w = box.offsetWidth, h = box.offsetHeight, above = r.top - h - 10;
   box.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
@@ -752,7 +752,7 @@ function tips(view) {
     if (!box || !mouse) return; // a finger closes it by lifting
     const node = find(document.elementFromPoint(mouse.x, mouse.y));
     if (!node || !view.contains(node)) close();
-    else if (node !== on || box.textContent !== node.tip().join('')) open(node);
+    else if (node !== on || box.textContent !== node.tip().slice(0, 2).join('')) open(node);
   };
   return { close, refresh };
 }
@@ -835,9 +835,15 @@ function stackEl(s, k, tag = 'span', props = {}) {
   if (b.length) e.dataset.card = b[0];
   return e;
 }
+// A text that ends by naming a player, with that name highlighted in the player's color.
+function naming(text, id) {
+  const at = id === undefined ? -1 : text.lastIndexOf(nameOf(id));
+  return at < 0 ? [text] : [text.slice(0, at), tint(el('b.picked', {}, nameOf(id)), id), text.slice(at + nameOf(id).length)];
+}
 const captainTip = s => {
   const [name, text] = t('captain')[s.captain];
-  return [name, s.captain === 'davy' && state.game.seats[s.target] ? `${text} ${t('haunts', { name: nameOf(state.game.seats[s.target].id) })}` : text];
+  const picked = state.game.seats[s.target]?.id; // only Davy Jones picks a player
+  return picked ? [name, `${text} ${t('haunts', { name: nameOf(picked) })}`, picked] : [name, text];
 };
 function captainArt(e, captain) {
   const k = SUITS[CAPTAINS[captain]];
@@ -1027,9 +1033,9 @@ function drawTable() {
     if (s.captain) {
       if (P.captain.dataset.is !== s.captain) captainArt(P.captain, P.captain.dataset.is = s.captain);
       P.captain.tip = () => captainTip(s);
-      const [title, text] = captainTip(s);
+      const [title, text, picked] = captainTip(s);
       P.captain.ariaLabel = title;
-      P.ability.replaceChildren(el('b', {}, title), ' ', text);
+      P.ability.replaceChildren(el('b', {}, title), ' ', ...naming(text, picked));
     }
     P.bank.replaceChildren(...SUITS.map((_, k) => {
       const can = asked.some(o => o.seat === P.i && o.suit === k);

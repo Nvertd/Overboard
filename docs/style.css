@@ -285,6 +285,7 @@ summary { cursor: pointer; font-weight: 700; min-height: 32px; }
 .flyer .back { position: absolute; inset: 0; transform: rotateY(180deg); }
 .tip { position: fixed; z-index: 13; display: grid; gap: 2px; width: max-content; max-width: min(260px, 100vw - 16px); padding: 9px 13px; border-radius: 10px; background: var(--raise); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 8px 24px #0007; font-size: .875rem; font-weight: 500; line-height: 1.35; text-align: left; pointer-events: none; }
 .tip b { font-weight: 800; }
+.picked { padding: 0 4px; border-radius: 4px; background: color-mix(in srgb, currentColor 20%, transparent); }
 
 .self { grid-template-columns: minmax(150px, 250px) minmax(0, 1fr); align-items: center; gap: 14px; padding: 11px 14px; }
 .self .who2 .avatar { --s: 38px; }
