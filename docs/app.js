@@ -99,7 +99,6 @@ function fullButton() {
 const GLOBE = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5.5 5.5 5.5 12.5 0 18M12 3c-5.5 5.5-5.5 12.5 0 18"/>';
 // Opens a short list of languages. Choosing one redraws the page in place.
 function languageButton() {
-  if (Object.keys(LANGUAGES).length < 2) return null; // English only for now
   const box = el('.language');
   const close = () => { box.querySelector('.menu')?.remove(); b.ariaExpanded = 'false'; removeEventListener('pointerdown', outside, true); removeEventListener('keydown', escape); };
   const outside = e => { if (!box.contains(e.target)) close(); };

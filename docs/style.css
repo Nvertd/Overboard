@@ -25,6 +25,8 @@
 }
 *, *::before, *::after { box-sizing: border-box; }
 * { margin: 0; touch-action: manipulation; } /* quick taps never zoom; scrolling and pinching still work */
+:root:lang(zh-Hant) { --cjk: "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei"; line-break: strict; }
+:root:lang(zh-Hant) h2 { letter-spacing: 0; }
 [hidden] { display: none !important; }
 body { min-height: 100dvh; -webkit-tap-highlight-color: transparent; }
 button, input { font: inherit; color: inherit; }
