@@ -120,7 +120,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
 .segment .avatar, .choice .avatar { --s: 22px; }
 .segment .icon svg, .choice .icon svg { width: 18px; height: 18px; }
 
-.corner { position: absolute; top: 8px; right: 16px; display: flex; }
+.corner { position: absolute; top: 8px; right: 16px; display: flex; align-items: center; }
 .corner.low { top: auto; bottom: 8px; }
 .home:has(> .low) { padding-block: 60px; }
 .changes { list-style: none; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; max-height: min(400px, 100dvh - 220px); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
