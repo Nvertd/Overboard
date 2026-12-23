@@ -411,7 +411,10 @@ test('every language has the same texts and blanks', () => {
   assert.deepEqual(Object.keys(STRINGS), Object.keys(LANGUAGES));
   const shape = x => (typeof x === 'string' ? (x.match(/\{\w+\}/g) ?? []).sort().join() : Array.isArray(x) ? x.map(shape) : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, shape(v)])));
   for (const s of Object.values(STRINGS)) assert.deepEqual(shape(s), shape(STRINGS.en));
-  for (const c of CHANGES) assert.equal(c.length, 1 + Object.keys(LANGUAGES).length);
+  for (const x of CHANGES.flatMap(c => c.items)) {
+    for (const tag of Object.keys(LANGUAGES)) assert.ok(x[tag], x.en + ' ' + tag);
+    assert.match(x.build, /^[0-9a-f]{7}$/, x.en + ': run `npm run stamp`');
+  }
   assert.deepEqual(Object.keys(STRINGS.en.captain), Object.keys(G.CAPTAINS));
   assert.deepEqual(Object.keys(STRINGS.en.suit), G.SUITS);
   assert.deepEqual(Object.keys(STRINGS.en.trait), Object.keys(TRAITS));

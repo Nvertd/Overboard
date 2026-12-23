@@ -26,7 +26,7 @@ Durable Object per room shuffles the deck and checks every move.
 | `docs/app.js`, `docs/style.css` | Interface |
 | `docs/art.js` | Drawings for the ten suits |
 | `docs/strings.js` | All text |
-| `docs/changes.js` | The change log on the home page. Add an entry for changes players will notice |
+| `docs/changes.js` | The change log behind the icon beside the build number. Add an entry with build `'new'` for changes players will notice |
 | `docs/traits.js` | The bots' traits, and the five levels made from them |
 | `worker/bot.js` | The bots: weighing risk, and their habits |
 | `worker/index.js` | Cloudflare wrapper around `room.js` |

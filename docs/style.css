@@ -10,6 +10,7 @@
   --anchor: #5a98e8; --hook: #38b08e; --cannon: #e0605b; --key: #e6a319; --chest: #e07f33; --map: #64b350; --spyglass: #c6d32c; --sword: #b9c2ce; --kraken: #9a87f0; --mermaid: #e95fa5;
   --accent: #36c5d9;
   --well: #00000024;
+  --date: #fff;
   /* The six players. No purple or yellow: those mark the turn and what can be picked. */
   --p0: #74aaff; --p1: #ff9a52; --p2: #4fd08f; --p3: #ff7f7a; --p4: #4bd3e6; --p5: #ff9bd3;
   --face0: #2f62d9; --face1: #b8520c; --face2: #117a4c; --face3: #c23631; --face4: #0c7387; --face5: #b83a85;
@@ -27,6 +28,7 @@
   --anchor: #2f66b8; --hook: #1d7f63; --cannon: #c03a30; --key: #a06c00; --chest: #b0561a; --map: #3c7d2c; --spyglass: #747a08; --sword: #5d6878; --kraken: #6a50cc; --mermaid: #bd3a7c;
   --p0: #2456c7; --p1: #a94806; --p2: #0f7044; --p3: #b82c28; --p4: #0a6a7c; --p5: #a92e78;
   --well: #0000000f;
+  --date: var(--ink);
   --accent: #0b7f99; --card: #fff; --card-line: #cbd2de;
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -84,7 +86,10 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
 .credit strong { color: var(--ink); }
 .howto { min-height: 36px; margin: 4px 6px 0 0; padding: 0 14px; font-size: .9375rem; }
 .credit a { color: var(--ink); font-weight: 700; text-underline-offset: 3px; }
-.build { text-align: center; }
+.build { display: flex; align-items: center; justify-content: center; }
+.logbtn { width: 36px; height: 36px; margin-right: -36px; display: grid; place-items: center; border-radius: 8px; color: var(--muted); } /* the number stays centered */
+.logbtn:hover { color: var(--ink); }
+.logbtn svg { width: 16px; height: 16px; }
 .error { color: var(--error); font-weight: 600; }
 .lobby .homebox { width: min(100%, 520px); }
 .lobby .homebox { gap: 18px; }
@@ -129,12 +134,15 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
 .segment .icon svg, .choice .icon svg { width: 18px; height: 18px; }
 
 .corner { position: absolute; top: 8px; right: 16px; display: flex; align-items: center; }
-.corner.low { top: auto; bottom: 8px; }
-.home:has(> .low) { padding-block: 60px; }
+.home:has(> .split) { padding-block: 60px; }
 .changes { list-style: none; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; max-height: min(400px, 100dvh - 220px); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-.changes li { position: relative; display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 42px; padding: 13px 8px 13px 0; line-height: 1.3; }
-.changes time { white-space: nowrap; color: var(--muted); text-align: right; font-size: .875rem; line-height: 1.3rem; }
-.changes li::before, .changes li::after { content: ''; position: absolute; left: 113px; translate: -50%; background: var(--ink); }
+.changes li { position: relative; display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 34px; padding: 13px 8px 13px 0; line-height: 1.3; }
+.changes .when { white-space: nowrap; color: var(--muted); text-align: right; font-size: .875rem; line-height: 1.3rem; }
+.when time, .when small { display: block; }
+.when time { font-size: calc(.875rem + 2pt); font-weight: 600; color: var(--date); }
+.when small { font-size: .75rem; }
+.when time + small { line-height: 1rem; }
+.changes li::before, .changes li::after { content: ''; position: absolute; left: 125px; translate: -50%; background: var(--ink); }
 .changes li::before { top: 0; bottom: 0; width: 2px; }
 .changes li::after { top: calc(13px + .65rem); width: 13px; height: 13px; border-radius: 50%; translate: -50% -50%; }
 .language { position: relative; }
@@ -456,9 +464,9 @@ dialog dt { font-weight: 800; }
   .captaincard { padding: 14px 10px; }
   .result { padding: 22px 16px 12px; }
   .won { gap: 14px; }
-  .changes li { grid-template-columns: 76px minmax(0, 1fr); gap: 30px; }
-  .changes time { font-size: .75rem; }
-  .changes li::before, .changes li::after { left: 91px; }
+  .home:has(> .split) { padding-block: 52px 8px; }
+  .changes li { grid-template-columns: 104px minmax(0, 1fr); gap: 28px; }
+  .changes li::before, .changes li::after { left: 118px; }
   .won .minis { gap: 4px; max-width: 206px; }
   .won .avatar { --s: 56px; }
   .won .chip { width: 38px; height: 40px; }
