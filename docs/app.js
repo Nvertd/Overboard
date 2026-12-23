@@ -647,9 +647,9 @@ function buildTable(g) {
   T.stash = el('button.btn.stash', { type: 'button', onclick: () => send({ t: 'stash' }) });
   T.cards = el('.cards', {}, T.haul, T.choices);
   T.board = el('ol.leaderboard', { ariaLabel: t('leaderboard') });
-  T.center = el('.center', {}, T.status, T.board, T.deck, T.cards, T.sea, el('.stashrow', {}, T.stash));
+  T.center = el('.center', {}, T.status, T.deck, T.cards, T.sea, el('.stashrow', {}, T.stash));
   const others = T.people.filter(P => !P.mine).sort((a, b) => a.order - b.order);
-  T.view = el('.game', {}, el('header.top', {}, T.debug = el('span'), tool(BOOK, t('rulesShort'), howTo), tool(GEAR, t('settings'), settings), fullButton(), languageButton(), themeButton()),
+  T.view = el('.game', {}, el('header.top', {}, T.board, T.debug = el('span'), tool(BOOK, t('rulesShort'), howTo), tool(GEAR, t('settings'), settings), fullButton(), languageButton(), themeButton()),
     el('.others.of' + others.length, {}, others.map(P => P.root)), T.center, T.people[mineAt].root);
   T.tips = tips(T.view);
   T.stop = () => { clearTimeout(T.asking); T.closeTip?.(); T.tips.close(); document.querySelectorAll('.flyer').forEach(f => f.remove()); };
@@ -919,11 +919,11 @@ function colored(text) {
   }
   return parts;
 }
-// Names and points, best first. Rows glide to their new place.
+// Place, name and points, best first. Rows glide to their new place.
 function drawBoard(T, g) {
   const was = new Map([...T.board.children].map(e => [e.dataset.id, e.getBoundingClientRect()]));
   const order = g.seats.map(s => ({ id: s.id, n: scoreOf(s) })).sort((a, b) => b.n - a.n);
-  T.board.replaceChildren(...order.map(({ id, n }) => { const e = tint(el('li', {}, el('span', {}, nameOf(id)), el('b', {}, String(n))), id); e.dataset.id = id; return e; }));
+  T.board.replaceChildren(...order.map(({ id, n }, i) => { const e = tint(el('li', {}, el('i', {}, String(i + 1)), el('span', {}, nameOf(id)), el('b', {}, String(n))), id); e.dataset.id = id; return e; }));
   if (still()) return;
   for (const e of T.board.children) {
     const a = was.get(e.dataset.id), b = e.getBoundingClientRect();
