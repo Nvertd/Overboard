@@ -645,9 +645,9 @@ function buildTable(g) {
   T.deck = el('button.pile.deck', { type: 'button', ariaLabel: t('drawCard'), onclick: () => send({ t: 'draw' }) });
   T.sea = el('.pile.seapile');
   T.haul = el('.haul', { role: 'group', ariaLabel: t('haul') });
-  T.choices = el('.choices', { role: 'group', ariaLabel: t('sea') });
+  T.choices = el('.choices', { role: 'group', ariaLabel: t('fromSea') });
   T.stash = el('button.btn.stash', { type: 'button', onclick: () => send({ t: 'stash' }) });
-  T.cards = el('.cards', {}, T.haul, T.choices);
+  T.cards = el('.cards', {}, el('.pack', {}, el('small', { ariaHidden: 'true' }, t('haul')), T.haul), T.sack = el('.pack.sack', {}, el('small', { ariaHidden: 'true' }, t('fromSea')), T.choices));
   T.board = el('ol.leaderboard', { ariaLabel: t('leaderboard') });
   T.center = el('.center', {}, T.status, T.board, T.deck, T.cards, T.sea, el('.stashrow', {}, T.stash));
   const others = T.people.filter(P => !P.mine).sort((a, b) => a.order - b.order);
@@ -886,15 +886,28 @@ function raid(T, on) {
 }
 
 // The largest cards that fit the middle without scrolling. Below the smallest size it scrolls.
+// When a map brings up so many cards that they would get tiny, they cover the table instead.
+const PACK = 20, LABEL = 22; // px: padding of the sea's box, a label's line
 function fit(T) {
-  const phone = innerWidth <= 860, box = T.cards, counts = [T.haul, T.choices].map(e => e.children.length).filter(Boolean), gap = phone ? 6 : 10;
-  const W = box.clientWidth - 6, H = box.clientHeight - 6; // without its padding
-  let w = phone ? 84 : 120;
-  for (; w > 34; w -= 2) {
-    const across = Math.floor((W + gap) / (w + gap)), rows = counts.reduce((n, c) => n + Math.ceil(c / Math.max(1, across)), 0);
-    if (rows * (w * 1.4 + gap) + (counts.length - 1) * 16 <= H) break;
+  const phone = innerWidth <= PHONE, gap = phone ? 6 : 10, haul = T.haul.children.length, sea = T.choices.children.length;
+  const small = phone ? 44 : 72, haulAt = w => (sea ? Math.min(w, small) : w); // the haul steps back while a map is read
+  const rows = (n, w, W) => Math.ceil(n / Math.max(1, Math.floor((W + gap) / (w + gap)))) * (w * 1.4 + gap);
+  const room = () => [T.cards.clientWidth - 6, T.cards.clientHeight - 6]; // without its padding
+  const was = T.cards.classList.contains('over');
+  T.cards.classList.remove('over');
+  let [W, H] = room(), w = phone ? 84 : 120;
+  const tall = () => (haul ? rows(haul, haulAt(w), W) + (sea ? LABEL + 16 : 0) : 0) + (sea ? rows(sea, w, W - PACK) + LABEL + PACK : 0);
+  while (w > 34 && tall() > H) w -= 2;
+  const over = sea > 0 && w < (phone ? 48 : 64);
+  if (over) {
+    T.cards.classList.add('over');
+    [W, H] = [T.cards.clientWidth - 20, T.cards.clientHeight - 20];
+    H -= (haul ? rows(haul, small, W) + LABEL + 16 : 0) + LABEL + PACK;
+    for (w = phone ? 84 : 120; w > 46 && rows(sea, w, W - PACK) > H;) w -= 2;
+    if (!was && !still()) T.cards.animate([{ opacity: 0 }, { opacity: 1 }], 180);
   }
   T.cards.style.setProperty('--cw', w + 'px');
+  T.haul.style.setProperty('--cw', (over ? small : haulAt(w)) + 'px');
 }
 
 // The host can end the wait. It cannot be closed: it goes away when everyone is back.
@@ -1045,7 +1058,8 @@ function drawTable() {
     return e;
   }));
   const choosing = g.ask?.kind === 'map' ? g.ask.cards : [];
-  T.choices.hidden = !choosing.length;
+  T.sack.hidden = !choosing.length;
+  T.cards.classList.toggle('choosing', choosing.length > 0);
   T.choices.replaceChildren(...choosing.map(c => (mine ? cardEl(c, 'button', { type: 'button', className: `card ${SUITS[suit(c)]} pick`, onclick: () => send({ t: 'pick', card: c }) }) : cardEl(c))));
   T.center.classList.toggle('bust', g.stage === 'bust');
   T.ring?.remove();

@@ -248,6 +248,15 @@ summary { cursor: pointer; font-weight: 700; min-height: 32px; }
 .seapile small { font-size: .8125rem; font-weight: 600; }
 .cards { min-height: 0; overflow: hidden auto; display: grid; align-content: safe center; gap: 16px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding: 3px; }
 .haul, .choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+/* While a map is read: the haul above, and what the sea offers in a box of its own. */
+.pack { display: grid; justify-items: center; }
+.pack > small { display: none; height: 22px; font-size: .8125rem; font-weight: 700; line-height: 16px; color: var(--muted); }
+.choosing .pack:has(.card) > small { display: block; }
+.sack { justify-self: center; padding: 10px; border-radius: 14px; background: var(--well); }
+.sack[hidden] { display: none; }
+/* Too many cards for the middle: they cover the table. */
+.cards.over { grid-area: auto; position: absolute; inset: 0; z-index: 5; padding: 10px; border-radius: inherit; background: var(--surface); }
+.cards.over .haul .card { opacity: .8; }
 .card.kept { box-shadow: inset 0 0 0 2.5px #2d9d5f; }
 .card.lost { animation: sink .45s var(--ease) both; }
 .card.lost:last-child { box-shadow: inset 0 0 0 2.5px #e5484d; }
