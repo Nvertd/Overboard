@@ -208,7 +208,18 @@ summary { cursor: pointer; font-weight: 700; min-height: 32px; }
 .card.back svg { fill: none; stroke: currentColor; stroke-width: 3.500; stroke-linecap: round; width: 74%; height: auto; margin-bottom: 24%; }
 .card.back b { inset: auto 0 9%; text-align: center; color: var(--ink); font-size: calc(var(--cw) * .3); }
 .card.void { background: none; box-shadow: none; border: 2px dashed var(--line); }
-.fan { display: flex; gap: 12px; --cw: 74px; }
+.fan { position: relative; display: flex; gap: 12px; --cw: 74px; width: max-content; padding-bottom: calc(var(--cw) * .06); touch-action: pan-y; clip-path: inset(-120px -40px 0 -40px); }
+.floater { cursor: pointer; transform: perspective(700px) translateY(var(--up, 0)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .25s var(--ease); animation: bob 3.8s ease-in-out calc(var(--i) * -1.3s) infinite alternate; -webkit-tap-highlight-color: transparent; }
+.floater.near { --up: -4%; }
+@keyframes bob { from { translate: 0 -2.5px; rotate: -1.3deg; } to { translate: 0 3.5px; rotate: 1.3deg; } }
+.card.twin { box-shadow: inset 0 0 0 2.5px #e5484d; }
+/* The water in front of the cards. It has the page's color below the line, so cards sink behind it. */
+.swell { position: absolute; left: calc(var(--cw) * -.14); right: calc(var(--cw) * -.14); bottom: -1px; height: calc(var(--cw) * .25); overflow: hidden; pointer-events: none; }
+.swell svg { display: block; width: calc(var(--cw) * 4.4); height: calc(var(--cw) * .4); animation: drift 3.2s linear infinite; } /* one wave is 24 of 264 units: .4 of a card */
+.swell path { fill: var(--bg); stroke: var(--accent); stroke-width: 2.2; }
+@keyframes drift { to { transform: translateX(calc(var(--cw) * -.4)); } }
+.drop { position: absolute; bottom: calc(var(--cw) * .14); width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--accent); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .floater, .swell svg { animation: none; } }
 
 /* ---- Table ---- */
 .game { height: 100dvh; min-height: 480px; max-width: 1280px; margin: 0 auto; padding: 0 20px 14px; display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 10px; overflow: clip; }

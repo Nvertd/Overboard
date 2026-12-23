@@ -505,7 +505,7 @@ function home(error) {
     err.hidden = false;
   };
   screen(el('.home', {}, el('.corner.left', {}, el('a.link.iconbtn', { href: GAMES_URL, title: t('allGames'), ariaLabel: t('allGames') }, icon(HOUSE))), el('.corner', {}, fullButton(), languageButton(), themeButton()), el('div.homebox.split', {},
-    el('.brand', {}, el('.fan', { ariaHidden: 'true' }, [3, 59, 51].map(c => cardEl(c))), el('h1', {}, t('title')), credit(), el('p', {}, t('tagline'))),
+    el('.brand', {}, afloat(), el('h1', {}, t('title')), credit(), el('p', {}, t('tagline'))),
     el('.setup', {}, profileFields(draft), err,
     el('.actions', {},
       back,
@@ -515,6 +515,76 @@ function home(error) {
            el('form.joinrow', { onsubmit: join }, field, el('button.btn', {}, t('join')))],
       el('button.btn', { onclick: howTo }, t('howTo'))), buildLine()))));
   if (back) watchBack(back, last, until, () => create.classList.add('primary'));
+}
+
+// The three cards of the home page, afloat. They lean toward the mouse or finger. A tap sends one
+// overboard and draws another, and two of a suit take everything down, as in the game.
+const SINK_MS = 650, RISE_MS = 520;
+function afloat() {
+  const slots = [3, 59, 51].map((c, i) => {
+    const lean = el('.lean', {}, cardEl(c));
+    return { c, lean, node: el('.floater', { style: `--i:${i}` }, lean) };
+  });
+  const sea = el('.swell'), fan = el('.fan', { ariaHidden: 'true' }, slots.map(s => s.node), sea);
+  sea.innerHTML = `<svg viewBox="0 0 264 24"><path d="M-24 8${'q6 -7 12 0t12 0'.repeat(13)}V30H-24z"/></svg>`;
+  let busy = false;
+  const wait = ms => new Promise(r => setTimeout(r, still() ? 0 : ms));
+  const move = (node, frames, ms, delay = 0) => { if (!still()) node.animate(frames, { duration: ms, delay, easing: 'cubic-bezier(.4, 0, .5, 1)', fill: 'backwards' }); };
+  const sink = async (s, delay = 0) => {
+    const turn = Math.random() < .5 ? -1 : 1;
+    if (!still()) s.lean.animate([{ transform: 'none' }, { transform: `translateY(-9%) rotate(${turn * 5}deg)`, offset: .25 }, { transform: `translateY(125%) rotate(${turn * -16}deg)` }], { duration: SINK_MS, delay, easing: 'cubic-bezier(.45, 0, .7, .6)', fill: 'forwards' });
+    await wait(delay + SINK_MS * .62);
+    splash(s);
+    await wait(SINK_MS * .38);
+  };
+  const splash = s => {
+    if (still()) return;
+    for (let i = 0; i < 7; i++) {
+      const drop = el('i.drop'), x = (i - 3) * 9 + Math.random() * 8 - 4, up = 26 + Math.random() * 26;
+      drop.style.left = s.node.offsetLeft + s.node.offsetWidth / 2 + 'px';
+      fan.append(drop);
+      drop.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${x}px, ${-up}px)`, opacity: 1, offset: .45, easing: 'ease-in' }, { transform: `translate(${x * 1.6}px, 8px)`, opacity: .4 }], { duration: 560, easing: 'ease-out' }).finished.then(() => drop.remove(), () => drop.remove());
+    }
+  };
+  const draw = (s, c, delay = 0) => {
+    s.c = c;
+    s.lean.replaceChildren(cardEl(c));
+    s.lean.getAnimations().forEach(a => a.cancel());
+    move(s.lean, [{ transform: 'translateY(-34%) rotateY(95deg)', opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'none', opacity: 1 }], RISE_MS, delay);
+  };
+  const any = not => { let c; do c = Math.floor(Math.random() * 60); while (not.includes(c)); return c; };
+  const play = async s => {
+    if (busy) return;
+    busy = true;
+    await sink(s);
+    draw(s, any([s.c]));
+    const twins = slots.filter(x => slots.some(y => y !== x && suit(y.c) === suit(x.c)));
+    if (twins.length) {
+      await wait(RISE_MS);
+      twins.forEach(x => x.lean.firstChild.classList.add('twin'));
+      await wait(500);
+      await Promise.all(slots.map((x, i) => sink(x, i * 110)));
+      const hand = [];
+      slots.forEach((x, i) => { let c; do c = any([]); while (hand.some(h => suit(h) === suit(c))); hand.push(c); draw(x, c, i * 110); });
+      await wait(220);
+    }
+    await wait(RISE_MS);
+    busy = false;
+  };
+  const lean = e => slots.forEach(s => {
+    const r = s.node.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5, on = Math.abs(x) < .55 && Math.abs(y) < .6;
+    s.node.classList.toggle('near', on);
+    s.node.style.setProperty('--ry', `${Math.max(-1, Math.min(1, x)) * (on ? 26 : 9)}deg`);
+    s.node.style.setProperty('--rx', `${on ? y * -22 : 0}deg`);
+  });
+  const rest = () => slots.forEach(s => { s.node.classList.remove('near'); s.node.style.removeProperty('--rx'); s.node.style.removeProperty('--ry'); });
+  fan.addEventListener('pointermove', lean);
+  fan.addEventListener('pointerdown', lean);
+  for (const type of ['pointerleave', 'pointercancel']) fan.addEventListener(type, rest);
+  fan.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') rest(); });
+  fan.addEventListener('contextmenu', e => e.preventDefault());
+  slots.forEach((s, i) => { s.node.addEventListener('click', () => play(s)); draw(s, s.c, 150 + i * 130); });
+  return fan;
 }
 
 // ---- Lobby -----------------------------------------------------------------

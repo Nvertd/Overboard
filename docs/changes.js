@@ -5,6 +5,7 @@ export const CHANGES = [
   {
     date: '2026-12-23',
     items: [
+      { build: '6cc53ca', en: 'Playful cards on the home page', 'zh-Hant': '首頁的牌可以玩了' },
       { build: '4ca6d77', en: 'Player colors and a leaderboard', 'zh-Hant': '玩家專屬顏色和排行榜' },
       { build: '823f74e', en: 'More room on phones, clearer sea cards', 'zh-Hant': '手機牌桌更寬敞，海裡的牌更清楚' },
       { build: 'db323bd', en: 'Captain abilities shown on the table', 'zh-Hant': '牌桌上直接顯示船長能力' },
