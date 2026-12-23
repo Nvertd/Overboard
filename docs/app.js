@@ -138,16 +138,15 @@ function themeButton() {
 
 // ---- Profile ---------------------------------------------------------------
 const me = { name: cleanName(store.get('name')), avatar: store.get('avatar') };
-const HUES = ['#2f59d9', '#a8390f', '#0d7a58', '#7a3fa8', '#8a5a00', '#a32f68'];
 
 const BOT = 'bot'; // bots show a robot where people show a picture or a letter
 function paintAvatar(node, name, src, seed = 0) {
-  const sig = name + '|' + src;
+  const sig = [name, src, seed].join('|');
   node.classList.toggle('isbot', src === BOT);
   if (node.sig === sig) return node;
   node.sig = sig;
   node.style.backgroundImage = src && src !== BOT ? `url("${src}")` : '';
-  node.style.backgroundColor = HUES[seed % HUES.length];
+  node.style.backgroundColor = `var(--face${seed})`;
   if (src === BOT) node.innerHTML = ROBOT;
   else node.textContent = src ? '' : [...(name || '?')][0].toUpperCase();
   return node;
@@ -513,13 +512,15 @@ function home(error) {
 
 // ---- Lobby -----------------------------------------------------------------
 const nameOf = id => state.players.find(p => p.id === id)?.name ?? '';
-const seedOf = id => Number(id.slice(1)) - 1;
+// Every player has a color of their own, by seat: --p0 to --p5 for text, --face0 to --face5 behind white letters.
+const seedOf = id => Math.max(0, (state.game?.seats ?? state.players).findIndex(p => p.id === id)) % MAX_PLAYERS;
+const tint = (node, id) => { node.style.color = `var(--p${seedOf(id)})`; return node; };
 const pictureOf = id => (state.players.find(p => p.id === id)?.bot ? BOT : avatars[id]);
 const face = id => paintAvatar(el('.avatar'), nameOf(id), pictureOf(id), seedOf(id));
 
 // The host chooses who starts; everyone else only sees the current choice.
 function firstPicker(host) {
-  const label = id => id === null ? [icon(DICE), t('random')] : [face(id), el('span.who', {}, nameOf(id))];
+  const label = id => id === null ? [icon(DICE), t('random')] : [face(id), tint(el('span.who', {}, nameOf(id)), id)];
   const pick = state.pick ?? null;
   if (!host) return el('.first-shown', {}, el('span.muted', {}, t('goesFirst')), el('span.choice', {}, label(pick)));
   const option = id => el('button', { type: 'button', ariaPressed: String(pick === id), onclick: () => net.send({ t: 'first', id }) }, label(id));
@@ -595,7 +596,7 @@ function lobby() {
   const held = document.activeElement?.id; // the page is drawn again, so keep the keyboard where it was
   const host = state.you === state.host, online = state.players.filter(p => p.online).length;
   const act = (path, label, onclick) => el('button.act', { type: 'button', title: label, ariaLabel: label, onclick }, icon(path));
-  const rows = state.players.map(p => el('li' + (p.online ? '' : '.gone'), {}, face(p.id), el('span.who', {}, p.name),
+  const rows = state.players.map(p => el('li' + (p.online ? '' : '.gone'), {}, face(p.id), tint(el('span.who', {}, p.name), p.id),
     p.id === state.host && el('span.crown', { title: t('host'), role: 'img', ariaLabel: t('host') }, icon(CROWN)),
     !p.online && el('small.muted', {}, t('offline')),
     p.id === state.you ? act(PEN, t('editProfile'), editProfile)
@@ -645,7 +646,8 @@ function buildTable(g) {
   T.choices = el('.choices', { role: 'group', ariaLabel: t('sea') });
   T.stash = el('button.btn.stash', { type: 'button', onclick: () => send({ t: 'stash' }) });
   T.cards = el('.cards', {}, T.haul, T.choices);
-  T.center = el('.center', {}, T.status, T.deck, T.cards, T.sea, el('.stashrow', {}, T.stash));
+  T.board = el('ol.leaderboard', { ariaLabel: t('leaderboard') });
+  T.center = el('.center', {}, T.status, T.board, T.deck, T.cards, T.sea, el('.stashrow', {}, T.stash));
   const others = T.people.filter(P => !P.mine).sort((a, b) => a.order - b.order);
   T.view = el('.game', {}, el('header.top', {}, T.debug = el('span'), tool(BOOK, t('rulesShort'), howTo), tool(GEAR, t('settings'), settings), fullButton(), languageButton(), themeButton()),
     el('.others.of' + others.length, {}, others.map(P => P.root)), T.center, T.people[mineAt].root);
@@ -857,7 +859,7 @@ function askHost(T, missing) {
     if (table !== T) return;
     T.ask?.remove();
     T.ask = el('.ask', { role: 'alertdialog', ariaLabel: t('waitTitle') }, el('h2', {}, t('waitTitle')),
-      el('.missing', {}, missing.map(id => el('.waitfor', {}, face(id), el('span.pname', {}, nameOf(id))))), el('p.muted', {}, t('waitText')),
+      el('.missing', {}, missing.map(id => el('.waitfor', {}, face(id), tint(el('span.pname', {}, nameOf(id)), id)))), el('p.muted', {}, t('waitText')),
       el('button.btn.danger', { onclick: () => net.send({ t: 'lobby' }) }, t('backToRoom')));
     T.view.append(T.ask);
   };
@@ -885,7 +887,7 @@ function askCaptain(T, g) {
     } }, art, el('b', {}, name), el('span.muted', {}, text));
   };
   T.captains = el('.ask.captains' + (seen ? '.seen' : ''), { role: 'dialog', ariaLabel: t('chooseCaptain') },
-    ...(T.davy && !s.captain ? [el('h2', {}, t('chooseTarget')), el('.targets', {}, g.seats.map((x, i) => i !== T.me && el('button.target.pick', { type: 'button', onclick: () => choose('davy', i) }, face(x.id), el('span.pname', {}, nameOf(x.id))))),
+    ...(T.davy && !s.captain ? [el('h2', {}, t('chooseTarget')), el('.targets', {}, g.seats.map((x, i) => i !== T.me && el('button.target.pick', { type: 'button', onclick: () => choose('davy', i) }, face(x.id), tint(el('span.pname', {}, nameOf(x.id)), x.id)))),
       el('button.link', { type: 'button', onclick: () => { T.davy = false; askCaptain(T, state.game); } }, t('cancel'))]
       : [el('h2', {}, t(s.captain ? 'captains' : 'chooseCaptain')), el('.captainrow', {}, (s.captain ? [s.captain] : s.offer).map(card)),
         s.captain && waiting.length > 0 && el('p.muted', {}, t('captainWait', { names: waiting.join(t('sep')) }))]));
@@ -906,6 +908,29 @@ function statusText(T, g, missing) {
   return [who, g.last.card !== undefined ? t('suit')[SUITS[suit(g.last.card)]][0] : ''];
 }
 
+// A line of text with the players' names in their colors.
+function colored(text) {
+  const parts = [text];
+  for (const { id } of state.game.seats) {
+    const at = parts.findIndex(p => typeof p === 'string' && p.includes(nameOf(id)));
+    if (at < 0 || !nameOf(id)) continue;
+    const [before, ...after] = parts[at].split(nameOf(id));
+    parts.splice(at, 1, before, tint(el('span', {}, nameOf(id)), id), after.join(nameOf(id)));
+  }
+  return parts;
+}
+// Names and points, best first. Rows glide to their new place.
+function drawBoard(T, g) {
+  const was = new Map([...T.board.children].map(e => [e.dataset.id, e.getBoundingClientRect()]));
+  const order = g.seats.map(s => ({ id: s.id, n: scoreOf(s) })).sort((a, b) => b.n - a.n);
+  T.board.replaceChildren(...order.map(({ id, n }) => { const e = tint(el('li', {}, el('span', {}, nameOf(id)), el('b', {}, String(n))), id); e.dataset.id = id; return e; }));
+  if (still()) return;
+  for (const e of T.board.children) {
+    const a = was.get(e.dataset.id), b = e.getBoundingClientRect();
+    if (a && (Math.abs(a.top - b.top) > 1 || Math.abs(a.left - b.left) > 1)) e.animate([{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)` }, { transform: 'none' }], { duration: 400, easing: 'cubic-bezier(.3, .7, .2, 1)' });
+  }
+}
+
 function drawTable() {
   const g = state.game;
   if (table?.no !== g.no) table = buildTable(g);
@@ -922,7 +947,8 @@ function drawTable() {
   T.people.forEach(P => {
     const s = g.seats[P.i];
     paintAvatar(P.avatar, nameOf(P.id), pictureOf(P.id), seedOf(P.id));
-    P.name.textContent = nameOf(P.id);
+    tint(P.name, P.id).textContent = nameOf(P.id);
+    tint(P.score, P.id);
     P.root.classList.toggle('turn', g.phase === 'play' && g.turn === P.i);
     P.root.classList.toggle('away', missing.includes(P.id));
     P.root.classList.toggle('pick', asked.some(o => o.seat === P.i && o.suit === undefined));
@@ -981,8 +1007,9 @@ function drawTable() {
   T.stash.disabled = !mayStash;
   T.stash.classList.toggle('off', g.turn !== T.me || g.phase !== 'play');
   const [head, small] = statusText(T, g, missing);
-  T.status.replaceChildren(el('b', {}, head ?? ''), el('small', {}, small ?? ''));
+  T.status.replaceChildren(el('b', {}, ...colored(head ?? '')), el('small', {}, small ?? ''));
   if (over) T.status.replaceChildren(el('button.btn', { type: 'button', onclick: () => { T.hide = false; T.result.hidden = false; } }, t('result')));
+  drawBoard(T, g);
   fit(T);
   if (T.fresh) {
     flights(T, g, shown);
@@ -1002,9 +1029,9 @@ function drawResult(T, g, over) {
   if (!over) return;
   const host = state.you === state.host, enough = state.players.filter(p => p.online).length >= MIN_PLAYERS;
   const best = g.winners.map(i => g.seats[i]), rest = g.seats.filter(s => !best.includes(s)).sort((a, b) => scoreOf(b) - scoreOf(a));
-  const person = s => el('.wperson', {}, face(s.id), el('span.pname', {}, nameOf(s.id)));
+  const person = s => el('.wperson', {}, face(s.id), tint(el('span.pname', {}, nameOf(s.id)), s.id));
   const chips = s => el('.minis', {}, SUITS.map((_, k) => s.bank[k].length > 0 && stackEl(s, k)));
-  const points = s => el('span.points', {}, String(scoreOf(s)));
+  const points = s => tint(el('span.points', {}, String(scoreOf(s))), s.id);
   const title = best.length > 1 ? t('tie', { names: best.map(s => nameOf(s.id)).join(t('sep')) }) : best[0].id === state.you ? t('youWin') : t('wins', { name: nameOf(best[0].id) });
   const close = best.length === 1 && rest.some(s => scoreOf(s) === scoreOf(best[0]));
   T.result = el('.veil' + (seen ? '.seen' : ''), { hidden: !!T.hide }, el('.result', { role: 'dialog', ariaLabel: t('result') },
