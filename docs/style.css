@@ -133,8 +133,8 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
 .segment .avatar, .choice .avatar { --s: 22px; }
 .segment .icon svg, .choice .icon svg { width: 18px; height: 18px; }
 
-.corner { position: absolute; top: 8px; right: 16px; display: flex; align-items: center; }
-.home:has(> .split) { padding-block: 60px; }
+.corner { position: absolute; z-index: 1; top: 8px; right: 16px; display: flex; align-items: center; }
+.home:has(> .split) { padding-block: 80px; } /* the cards move, and stay clear of the top buttons */
 .changes { list-style: none; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; max-height: min(400px, 100dvh - 220px); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .changes li { position: relative; display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 34px; padding: 13px 8px 13px 0; line-height: 1.3; }
 .changes .when { white-space: nowrap; color: var(--muted); text-align: right; font-size: .875rem; line-height: 1.3rem; }
@@ -475,7 +475,7 @@ dialog dt { font-weight: 800; }
   .captaincard { padding: 14px 10px; }
   .result { padding: 22px 16px 12px; }
   .won { gap: 14px; }
-  .home:has(> .split) { padding-block: 52px 8px; }
+  .home:has(> .split) { padding-block: 78px 8px; }
   .changes li { grid-template-columns: 104px minmax(0, 1fr); gap: 28px; }
   .changes li::before, .changes li::after { left: 118px; }
   .won .minis { gap: 4px; max-width: 206px; }

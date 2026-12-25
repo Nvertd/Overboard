@@ -550,7 +550,7 @@ function afloat() {
     s.c = c;
     s.lean.replaceChildren(cardEl(c));
     s.lean.getAnimations().forEach(a => a.cancel());
-    move(s.lean, [{ transform: 'translateY(-34%) rotateY(95deg)', opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'none', opacity: 1 }], RISE_MS, delay);
+    move(s.lean, [{ transform: 'translateY(-13%) rotateY(95deg)', opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'none', opacity: 1 }], RISE_MS, delay);
   };
   const any = not => { let c; do c = Math.floor(Math.random() * 60); while (not.includes(c)); return c; };
   const play = async s => {
