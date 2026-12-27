@@ -25,6 +25,7 @@ you enjoy it, please buy the original.
 
 Started on 23 December 2026, the newest of the games. Captain abilities on the table, player colors and a
 leaderboard were added the same day, along with more room on phones.
+Japanese followed on 27 December.
 
 The icon beside the build number in the game opens the full change log.
 
