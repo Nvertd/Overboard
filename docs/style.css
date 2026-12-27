@@ -34,7 +34,9 @@
 *, *::before, *::after { box-sizing: border-box; }
 * { margin: 0; touch-action: manipulation; } /* quick taps never zoom; scrolling and pinching still work */
 :root:lang(zh-Hant) { --cjk: "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei"; line-break: strict; }
-:root:lang(zh-Hant) h2 { letter-spacing: 0; }
+:root:lang(ja) { --cjk: "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", "Meiryo"; line-break: strict; }
+:root:lang(zh-Hant) h2, :root:lang(ja) h2 { letter-spacing: 0; }
+:root:lang(ja) :is(p, dd, h2, small, .captaincard span, .tip span) { word-break: auto-phrase; }
 [hidden] { display: none !important; }
 body { min-height: 100dvh; -webkit-tap-highlight-color: transparent; }
 button, input { font: inherit; color: inherit; }

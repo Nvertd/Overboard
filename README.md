@@ -16,7 +16,7 @@ you enjoy it, please buy the original.
 - 2 to 6 players. Five or six use two decks.
 - Ten suits with a power each, and 17 captains that give each player an ability. The host can turn captains off.
 - Bots fill empty seats, at five levels. **Advanced** has a slider for each trait behind a level.
-- In English and Traditional Chinese.
+- In English, Traditional Chinese and Japanese.
 - Rooms open by link, QR code or a 5-character code. There are no accounts. Whoever drops out returns to
   the same seat from the same browser, and play waits for them.
 - Works on phones and computers, in dark or light mode.
@@ -30,7 +30,7 @@ The icon beside the build number in the game opens the full change log.
 
 ## Next
 
-- **Planned:** Japanese, as in Trip-O.
+Nothing is planned at the moment.
 
 ## How it is built
 
