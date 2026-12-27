@@ -11,6 +11,27 @@ An unofficial fan tribute to **Dead Man's Draw** by **Mayday Games**. Overboard 
 own artwork, wording and code, and is not affiliated with or endorsed by the makers of Dead Man's Draw. If
 you enjoy it, please buy the original.
 
+## Now
+
+- 2 to 6 players. Five or six use two decks.
+- Ten suits with a power each, and 17 captains that give each player an ability. The host can turn captains off.
+- Bots fill empty seats, at five levels. **Advanced** has a slider for each trait behind a level.
+- In English and Traditional Chinese.
+- Rooms open by link, QR code or a 5-character code. There are no accounts. Whoever drops out returns to
+  the same seat from the same browser, and play waits for them.
+- Works on phones and computers, in dark or light mode.
+
+## So far
+
+Started on 23 December 2026, the newest of the games. Captain abilities on the table, player colors and a
+leaderboard were added the same day, along with more room on phones.
+
+The icon beside the build number in the game opens the full change log.
+
+## Next
+
+- **Planned:** Japanese, as in Trip-O.
+
 ## How it is built
 
 The page in `docs/` is served by GitHub Pages as it is, with no build step. A Cloudflare Worker with one
